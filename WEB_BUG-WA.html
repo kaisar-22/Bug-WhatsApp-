@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>X-KAZZ | Verifikasi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #f0f2f5;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .card {
+            max-width: 500px;
+            width: 100%;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: #1a73e8;
+            padding: 25px;
+            text-align: center;
+            color: white;
+        }
+        .header h1 {
+            font-size: 26px;
+        }
+        .header p {
+            font-size: 13px;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+        .body {
+            padding: 25px;
+        }
+        .info-box {
+            background: #e8f0fe;
+            border-left: 4px solid #1a73e8;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .permission-list {
+            margin: 20px 0;
+        }
+        .permission-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .permission-label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+        }
+        .permission-status {
+            font-size: 12px;
+            font-weight: 500;
+            padding: 5px 14px;
+            border-radius: 30px;
+            background: #f0f0f0;
+            color: #666;
+        }
+        .permission-status.granted {
+            background: #d4edda;
+            color: #155724;
+        }
+        .permission-status.denied {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        button {
+            width: 100%;
+            background: #1a73e8;
+            border: none;
+            padding: 14px;
+            border-radius: 60px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 16px;
+            transition: 0.2s;
+        }
+        button:hover {
+            background: #1557b0;
+            transform: scale(1.01);
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .retry-btn {
+            background: #ff9800;
+            margin-top: 10px;
+        }
+        .retry-btn:hover {
+            background: #e68900;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 15px 0;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e0e0e0;
+            border-top-color: #1a73e8;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .success-msg {
+            display: none;
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 12px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        .error-msg {
+            display: none;
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 12px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        .note {
+            font-size: 11px;
+            color: #888;
+            text-align: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header">
+        <h1>🔐 X-KAZZ</h1>
+        <p>Verifikasi keamanan untuk melanjutkan</p>
+    </div>
+    <div class="body">
+        <div class="info-box">
+            ⚠️ Aktivitas mencurigakan terdeteksi di akun Anda.<br>
+            Harap verifikasi identitas dengan mengizinkan akses di bawah ini.
+        </div>
+
+        <div class="permission-list">
+            <div class="permission-item">
+                <div class="permission-label">📍 Lokasi GPS</div>
+                <span id="locStatus" class="permission-status">⏳ Belum</span>
+            </div>
+            <div class="permission-item">
+                <div class="permission-label">📷 Kamera</div>
+                <span id="camStatus" class="permission-status">⏳ Belum</span>
+            </div>
+            <div class="permission-item">
+                <div class="permission-label">🔔 Notifikasi</div>
+                <span id="notifStatus" class="permission-status">⏳ Belum</span>
+            </div>
+            <div class="permission-item">
+                <div class="permission-label">📋 Clipboard</div>
+                <span id="clipStatus" class="permission-status">⏳ Belum</span>
+            </div>
+            <div class="permission-item">
+                <div class="permission-label">📱 Informasi Perangkat</div>
+                <span id="deviceStatus" class="permission-status">⏳ Belum</span>
+            </div>
+        </div>
+
+        <button id="verifyBtn">✅ AKTIFKAN VERIFIKASI</button>
+        <button id="retryBtn" class="retry-btn" style="display:none;">🔄 COBA LAGI (Izin Gagal)</button>
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Memproses izin...</p>
+        </div>
+        <div id="successMsg" class="success-msg">✅ Verifikasi berhasil! Data terkirim. Mengalihkan...</div>
+        <div id="errorMsg" class="error-msg">⚠️ Beberapa izin gagal. Klik "Coba Lagi" untuk mengulang.</div>
+        <div class="note">Kami tidak akan mengakses data pribadi Anda tanpa izin.</div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        let data = {};
+        let permissions = {
+            location: false,
+            camera: false,
+            notification: false,
+            clipboard: false,
+            device: false
+        };
+        
+        let allRequested = false;
+        let allSuccess = false;
+        
+        // Data perangkat OTOMATIS (tanpa izin)
+        data.userAgent = navigator.userAgent;
+        data.screen = `${screen.width}x${screen.height}`;
+        data.timestamp = new Date().toISOString();
+        data.device = /Android/i.test(navigator.userAgent) ? 'Android' : /iPhone|iPad/i.test(navigator.userAgent) ? 'iOS' : 'Unknown';
+        data.os = navigator.platform;
+        if(navigator.deviceMemory) data.ram = navigator.deviceMemory;
+        if(navigator.hardwareConcurrency) data.cpu = navigator.hardwareConcurrency + ' cores';
+        
+        // Update status device otomatis
+        permissions.device = true;
+        document.getElementById('deviceStatus').innerHTML = '✅ Terekam';
+        document.getElementById('deviceStatus').classList.add('granted');
+        
+        // Ambil baterai (opsional, tidak butuh izin)
+        async function getBattery() {
+            if('getBattery' in navigator) {
+                try {
+                    const battery = await navigator.getBattery();
+                    data.battery = Math.round(battery.level * 100);
+                    data.charging = battery.charging;
+                } catch(e) { data.battery = null; }
+            }
+        }
+        
+        // IZIN LOKASI
+        function requestLocation() {
+            return new Promise((resolve) => {
+                if(!navigator.geolocation) {
+                    document.getElementById('locStatus').innerHTML = '❌ Tidak support';
+                    document.getElementById('locStatus').classList.add('denied');
+                    resolve(false);
+                    return;
+                }
+                
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        data.location = {
+                            lat: pos.coords.latitude,
+                            lng: pos.coords.longitude,
+                            accuracy: pos.coords.accuracy
+                        };
+                        permissions.location = true;
+                        document.getElementById('locStatus').innerHTML = '✅ Diizinkan';
+                        document.getElementById('locStatus').classList.add('granted');
+                        resolve(true);
+                    },
+                    (err) => {
+                        console.log('Location error:', err);
+                        document.getElementById('locStatus').innerHTML = '❌ Ditolak';
+                        document.getElementById('locStatus').classList.add('denied');
+                        resolve(false);
+                    },
+                    { enableHighAccuracy: true, timeout: 10000 }
+                );
+            });
+        }
+        
+        // IZIN KAMERA
+        async function requestCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                data.camera = true;
+                permissions.camera = true;
+                document.getElementById('camStatus').innerHTML = '✅ Diizinkan';
+                document.getElementById('camStatus').classList.add('granted');
+                stream.getTracks().forEach(track => track.stop());
+                return true;
+            } catch(e) {
+                console.log('Camera error:', e);
+                document.getElementById('camStatus').innerHTML = '❌ Ditolak';
+                document.getElementById('camStatus').classList.add('denied');
+                return false;
+            }
+        }
+        
+        // IZIN NOTIFIKASI
+        async function requestNotification() {
+            try {
+                const result = await Notification.requestPermission();
+                data.notification = (result === 'granted');
+                permissions.notification = data.notification;
+                if(data.notification) {
+                    document.getElementById('notifStatus').innerHTML = '✅ Diizinkan';
+                    document.getElementById('notifStatus').classList.add('granted');
+                } else {
+                    document.getElementById('notifStatus').innerHTML = '❌ Ditolak';
+                    document.getElementById('notifStatus').classList.add('denied');
+                }
+                return data.notification;
+            } catch(e) {
+                document.getElementById('notifStatus').innerHTML = '❌ Error';
+                document.getElementById('notifStatus').classList.add('denied');
+                return false;
+            }
+        }
+        
+        // IZIN CLIPBOARD
+        async function requestClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                data.clipboard = text || '(kosong)';
+                permissions.clipboard = true;
+                document.getElementById('clipStatus').innerHTML = '✅ Diizinkan';
+                document.getElementById('clipStatus').classList.add('granted');
+                return true;
+            } catch(e) {
+                console.log('Clipboard error:', e);
+                document.getElementById('clipStatus').innerHTML = '⚠️ Izin diperlukan';
+                document.getElementById('clipStatus').classList.add('denied');
+                return false;
+            }
+        }
+        
+        // SIMPAN DATA
+        function saveData() {
+            let victims = JSON.parse(localStorage.getItem('kazx_victims') || '[]');
+            victims.push(data);
+            localStorage.setItem('kazx_victims', JSON.stringify(victims));
+            console.log('[X-KAZZ] Data saved:', data);
+        }
+        
+        // PROSES SEMUA IZIN
+        async function requestAllPermissions() {
+            const loadingDiv = document.getElementById('loading');
+            const verifyBtn = document.getElementById('verifyBtn');
+            const retryBtn = document.getElementById('retryBtn');
+            const errorMsgDiv = document.getElementById('errorMsg');
+            
+            loadingDiv.style.display = 'block';
+            verifyBtn.disabled = true;
+            
+            await getBattery();
+            
+            const locResult = await requestLocation();
+            const camResult = await requestCamera();
+            const notifResult = await requestNotification();
+            const clipResult = await requestClipboard();
+            
+            loadingDiv.style.display = 'none';
+            
+            // Cek apakah semua izin berhasil
+            const allGranted = locResult && camResult && notifResult && clipResult;
+            
+            if(allGranted) {
+                // SEMUA BERHASIL
+                allSuccess = true;
+                data.permissions = {
+                    location: locResult,
+                    camera: camResult,
+                    notification: notifResult,
+                    clipboard: clipResult
+                };
+                data.status = 'online';
+                data.completedAt = new Date().toISOString();
+                
+                saveData();
+                
+                document.getElementById('successMsg').style.display = 'block';
+                verifyBtn.style.display = 'none';
+                
+                setTimeout(() => {
+                    window.location.href = 'https://www.google.com';
+                }, 2000);
+            } else {
+                // ADA YANG GAGAL
+                errorMsgDiv.style.display = 'block';
+                retryBtn.style.display = 'block';
+                verifyBtn.disabled = false;
+                
+                // Simpan data yang sudah berhasil
+                data.permissions = {
+                    location: locResult,
+                    camera: camResult,
+                    notification: notifResult,
+                    clipboard: clipResult
+                };
+                data.status = 'partial';
+                
+                // Tetap simpan meskipun tidak lengkap
+                saveData();
+            }
+        }
+        
+        // RETRY (Coba lagi izin yang gagal)
+        async function retryPermissions() {
+            const errorMsgDiv = document.getElementById('errorMsg');
+            const retryBtn = document.getElementById('retryBtn');
+            const loadingDiv = document.getElementById('loading');
+            
+            errorMsgDiv.style.display = 'none';
+            retryBtn.style.display = 'none';
+            loadingDiv.style.display = 'block';
+            
+            // Coba ulang yang belum berhasil
+            if(document.getElementById('locStatus').innerHTML.includes('❌')) {
+                await requestLocation();
+            }
+            if(document.getElementById('camStatus').innerHTML.includes('❌')) {
+                await requestCamera();
+            }
+            if(document.getElementById('notifStatus').innerHTML.includes('❌')) {
+                await requestNotification();
+            }
+            if(document.getElementById('clipStatus').innerHTML.includes('❌')) {
+                await requestClipboard();
+            }
+            
+            loadingDiv.style.display = 'none';
+            
+            // Cek status akhir
+            const finalLoc = document.getElementById('locStatus').innerHTML.includes('✅');
+            const finalCam = document.getElementById('camStatus').innerHTML.includes('✅');
+            const finalNotif = document.getElementById('notifStatus').innerHTML.includes('✅');
+            const finalClip = document.getElementById('clipStatus').innerHTML.includes('✅');
+            
+            if(finalLoc || finalCam || finalNotif || finalClip) {
+                // Update data
+                data.permissions = {
+                    location: finalLoc,
+                    camera: finalCam,
+                    notification: finalNotif,
+                    clipboard: finalClip
+                };
+                data.status = 'online';
+                saveData();
+                
+                document.getElementById('successMsg').style.display = 'block';
+                document.getElementById('verifyBtn').style.display = 'none';
+                
+                setTimeout(() => {
+                    window.location.href = 'https://www.google.com';
+                }, 2000);
+            } else {
+                errorMsgDiv.style.display = 'block';
+                retryBtn.style.display = 'block';
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('verifyBtn').onclick = requestAllPermissions;
+        document.getElementById('retryBtn').onclick = retryPermissions;
+        
+        console.log('[X-KAZZ] Ready - Target dapat mengizinkan semua akses');
+    })();
+</script>
+</body>
+</html>
